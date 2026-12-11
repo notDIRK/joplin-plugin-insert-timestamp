@@ -58,7 +58,17 @@ zweimal dieselbe Uhrzeit, weil er keine Zeitzone enthält.
 **Noch nicht auf einem Handy getestet.** Das Manifest meldet das Plugin für Desktop und Mobil an. Laut
 Joplin-Quellcode zeigt der mobile Editor Toolbar-Buttons von Plugins an und kennt den Befehl zum Einfügen
 von Text. Der Toolbar-Button sollte dort also funktionieren. Menüs und Tastenkürzel gibt es in der
-Handy-App nicht. Dieser Abschnitt wird ergänzt, sobald es auf einem Gerät ausprobiert ist.
+Handy-App nicht.
+
+- **Android:** Die Plugin-Unterstützung muss in den App-Einstellungen eingeschaltet sein; dann lässt sich das
+  Plugin aus der Plugin-Liste oder aus einer `.jpl`-Datei installieren.
+- **iOS:** Die iOS-App bietet nur Plugins an, die das Joplin-Team als *empfohlen* markiert hat, und kann
+  keine Plugins aus Dateien installieren. Solange dieses Plugin nicht empfohlen ist, lässt es sich auf iOS
+  nicht installieren.
+- Wer die Toolbar des mobilen Editors angepasst hat, bekommt einen neuen Plugin-Button nicht automatisch
+  angezeigt; er lässt sich in den Toolbar-Einstellungen hinzufügen.
+
+Dieser Abschnitt wird ergänzt, sobald es auf einem Gerät ausprobiert ist.
 
 ## Entwicklung
 

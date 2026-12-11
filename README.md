@@ -58,6 +58,14 @@ same wall-clock time twice, because it carries no time zone.
 **Not tested on a phone yet.** The manifest declares the plugin for desktop and mobile. According to the
 Joplin source code, the mobile editor shows plugin toolbar buttons and supports the command used to insert
 text, so the toolbar button should work there. Menus and keyboard shortcuts do not exist in the mobile app.
+
+- **Android:** plugin support must be switched on in the app settings; then the plugin can be installed from
+  the plugin list or from a `.jpl` file.
+- **iOS:** the iOS app only offers plugins that the Joplin team has marked as *recommended*, and it cannot
+  install plugins from a file. Until this plugin is recommended, it cannot be installed on iOS.
+- If you have customised the mobile editor toolbar, a new plugin button is not added automatically; add it
+  in the toolbar settings.
+
 This section will be updated once it has been tried on a device.
 
 ## Development
