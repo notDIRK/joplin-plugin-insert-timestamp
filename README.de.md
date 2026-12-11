@@ -55,20 +55,17 @@ zweimal dieselbe Uhrzeit, weil er keine Zeitzone enthält.
 
 ## Handy-App (Android / iOS)
 
-**Noch nicht auf einem Handy getestet.** Das Manifest meldet das Plugin für Desktop und Mobil an. Laut
-Joplin-Quellcode zeigt der mobile Editor Toolbar-Buttons von Plugins an und kennt den Befehl zum Einfügen
-von Text. Der Toolbar-Button sollte dort also funktionieren. Menüs und Tastenkürzel gibt es in der
-Handy-App nicht.
-
-- **Android:** Die Plugin-Unterstützung muss in den App-Einstellungen eingeschaltet sein; dann lässt sich das
-  Plugin aus der Plugin-Liste oder aus einer `.jpl`-Datei installieren.
-- **iOS:** Die iOS-App bietet nur Plugins an, die das Joplin-Team als *empfohlen* markiert hat, und kann
-  keine Plugins aus Dateien installieren. Solange dieses Plugin nicht empfohlen ist, lässt es sich auf iOS
-  nicht installieren.
+- **Android: funktioniert.** Getestet mit Joplin 3.7.12 unter Android 14 (Emulator): Der Uhr-Button steht
+  am Ende der Editor-Toolbar (Toolbar seitlich wischen) und fügt den Zeitstempel an der Cursorposition in
+  der lokalen Zeit des Geräts ein. Die Format-Einstellung steht unter *Konfiguration → Insert Timestamp*.
+  Die Plugin-Unterstützung ist unter Android standardmäßig aus: *Konfiguration → Plugins → Plugin-Unterstützung
+  aktivieren*. Danach das Plugin aus der Plugin-Liste oder über *Erweiterte Einstellungen → Aus Datei
+  installieren* (`.jpl`) installieren.
+- **iOS: vorerst nicht verfügbar.** Die iOS-App bietet nur Plugins an, die das Joplin-Team als *empfohlen*
+  markiert hat, und kann keine Plugins aus Dateien installieren.
+- Menüs und Tastenkürzel gibt es in der Handy-App nicht; dort gilt der Toolbar-Button.
 - Wer die Toolbar des mobilen Editors angepasst hat, bekommt einen neuen Plugin-Button nicht automatisch
   angezeigt; er lässt sich in den Toolbar-Einstellungen hinzufügen.
-
-Dieser Abschnitt wird ergänzt, sobald es auf einem Gerät ausprobiert ist.
 
 ## Entwicklung
 

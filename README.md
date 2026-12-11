@@ -55,18 +55,16 @@ same wall-clock time twice, because it carries no time zone.
 
 ## Mobile app (Android / iOS)
 
-**Not tested on a phone yet.** The manifest declares the plugin for desktop and mobile. According to the
-Joplin source code, the mobile editor shows plugin toolbar buttons and supports the command used to insert
-text, so the toolbar button should work there. Menus and keyboard shortcuts do not exist in the mobile app.
-
-- **Android:** plugin support must be switched on in the app settings; then the plugin can be installed from
-  the plugin list or from a `.jpl` file.
-- **iOS:** the iOS app only offers plugins that the Joplin team has marked as *recommended*, and it cannot
-  install plugins from a file. Until this plugin is recommended, it cannot be installed on iOS.
+- **Android: works.** Tested with Joplin 3.7.12 on Android 14 (emulator): the clock button appears at the
+  end of the editor toolbar (scroll the toolbar sideways) and inserts the timestamp at the cursor in the
+  device's local time; the format setting is available under *Configuration → Insert Timestamp*.
+  Plugin support is off by default on Android: *Configuration → Plugins → Enable plugin support*. Then install
+  the plugin from the plugin list or with *Advanced settings → Install from file* (`.jpl`).
+- **iOS: not available for now.** The iOS app only offers plugins that the Joplin team has marked as
+  *recommended*, and it cannot install plugins from a file.
+- Menus and keyboard shortcuts do not exist in the mobile app; use the toolbar button.
 - If you have customised the mobile editor toolbar, a new plugin button is not added automatically; add it
   in the toolbar settings.
-
-This section will be updated once it has been tried on a device.
 
 ## Development
 
