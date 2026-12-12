@@ -114,6 +114,10 @@ Development plugins*, enter the path of the `dist` folder, restart Joplin.
 
 Please open an [issue](https://github.com/notDIRK/joplin-plugin-insert-timestamp/issues).
 
+## Author
+
+**notDIRK** – [notdirk.de](https://notdirk.de) · GitHub [@notDIRK](https://github.com/notDIRK)
+
 ## How I work
 
 This plugin was written with the help of an AI coding assistant (Claude). Every change is reviewed

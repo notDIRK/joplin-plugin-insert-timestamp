@@ -116,6 +116,10 @@ Entwicklungs-Plugins*, Pfad des Ordners `dist` eintragen, Joplin neu starten.
 
 Bitte ein [Issue](https://github.com/notDIRK/joplin-plugin-insert-timestamp/issues) eröffnen.
 
+## Autor
+
+**notDIRK** – [notdirk.de](https://notdirk.de) · GitHub [@notDIRK](https://github.com/notDIRK)
+
 ## Wie ich arbeite
 
 Dieses Plugin ist mit Hilfe eines KI-Programmierassistenten (Claude) entstanden. Jede Änderung prüfe und

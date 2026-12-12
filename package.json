@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "license": "MIT",
-  "author": "notDIRK",
+  "author": {
+    "name": "notDIRK",
+    "url": "https://notdirk.de"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/notDIRK/joplin-plugin-insert-timestamp.git"
