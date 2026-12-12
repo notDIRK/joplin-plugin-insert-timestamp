@@ -1,7 +1,7 @@
 {
   "name": "joplin-plugin-insert-timestamp",
   "version": "1.1.0",
-  "description": "Insert a compact timestamp like 2026-12-11-14-35-07 at the cursor (toolbar button, shortcut, menu).",
+  "description": "Insert a configurable stamp at the cursor: date/time in any format, user name, note and notebook title, line breaks, bold. Toolbar button, Ctrl+Alt+D.",
   "scripts": {
     "dist": "webpack --env joplin-plugin-config=buildMain && webpack --env joplin-plugin-config=buildExtraScripts && webpack --env joplin-plugin-config=createArchive",
     "prepare": "npm run dist",
