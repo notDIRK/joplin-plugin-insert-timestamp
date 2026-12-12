@@ -1,22 +1,50 @@
-import { setupPlugin, COMMAND_NAME, ACCELERATOR, FORMAT_SETTING, SECTION } from '../src/plugin';
+import {
+	setupPlugin, COMMAND_NAME, EDIT_COMMAND, RESET_COMMAND, ACCELERATOR, SECTION,
+	TEMPLATE_SETTING, USER_SETTING, LEGACY_FORMAT_SETTING, dialogHtml,
+} from '../src/plugin';
+import { DEFAULT_TEMPLATE } from '../src/stamp';
+import { messagesFor } from '../src/messages';
 import { MenuItemLocation, SettingItemType, ToolbarButtonLocation } from 'api/types';
 
+interface FakeOpts {
+	locale?: string;
+	values?: Record<string, string>;
+	menuThrows?: boolean;
+	note?: { title: string; parent_id: string } | null;
+	folders?: Record<string, string>;
+	dialogResults?: { id: string; formData?: any }[];
+}
+
 // Minimal fake of the parts of the Joplin plugin API the plugin uses.
-function fakeJoplin(opts: { locale?: string; format?: string; menuThrows?: boolean } = {}) {
+function fakeJoplin(opts: FakeOpts = {}) {
 	const calls: { name: string; args: any[] }[] = [];
 	const commands: Record<string, any> = {};
-	let format = opts.format ?? '';
+	const values: Record<string, string> = { [TEMPLATE_SETTING]: DEFAULT_TEMPLATE, [USER_SETTING]: '', [LEGACY_FORMAT_SETTING]: '', ...opts.values };
+	const dialogResults = [...(opts.dialogResults ?? [])];
+	const html: string[] = [];
+	let messageHandler: ((msg: any) => any) | null = null;
 	const record = (name: string) => async (...args: any[]) => { calls.push({ name, args }); };
 	const api = {
 		settings: {
 			registerSection: record('registerSection'),
 			registerSettings: record('registerSettings'),
-			value: async (key: string) => (key === FORMAT_SETTING ? format : undefined),
+			value: async (key: string) => values[key],
+			setValue: async (key: string, value: string) => { values[key] = value; calls.push({ name: 'setValue', args: [key, value] }); },
 			globalValue: async (key: string) => (key === 'locale' ? opts.locale ?? 'en_GB' : undefined),
 		},
 		commands: {
-			register: async (cmd: any) => { commands[cmd.name] = cmd; calls.push({ name: 'register', args: [cmd] }); },
+			register: async (cmd: any) => { commands[cmd.name] = cmd; },
 			execute: record('execute'),
+		},
+		workspace: {
+			selectedNote: async () => (opts.note === undefined ? { title: 'Meeting', parent_id: 'f1' } : opts.note),
+		},
+		data: {
+			get: async (path: string[]) => {
+				const title = (opts.folders ?? { f1: 'Work' })[path[1]];
+				if (path[0] !== 'folders' || title === undefined) throw new Error('not found');
+				return { title };
+			},
 		},
 		views: {
 			toolbarButtons: { create: record('toolbarButtons.create') },
@@ -26,17 +54,31 @@ function fakeJoplin(opts: { locale?: string; format?: string; menuThrows?: boole
 					calls.push({ name: 'menuItems.create', args });
 				},
 			},
+			dialogs: {
+				create: async (id: string) => id,
+				setHtml: async (_h: string, s: string) => { html.push(s); return s; },
+				addScript: record('dialogs.addScript'),
+				setButtons: async (_h: string, b: any) => b,
+				setFitToContent: async (_h: string, v: boolean) => { calls.push({ name: 'dialogs.setFitToContent', args: [v] }); return v; },
+				open: async () => dialogResults.shift() ?? { id: 'cancel' },
+				showToast: record('dialogs.showToast'),
+			},
+			panels: {
+				onMessage: async (_h: string, cb: any) => { messageHandler = cb; },
+			},
 		},
 	};
-	return { api, calls, commands, setFormat: (f: string) => { format = f; } };
+	return { api, calls, commands, values, html, send: (msg: any) => messageHandler?.(msg) };
 }
 
 const fixedNow = () => new Date('2026-12-11T13:35:07Z'); // 14:35:07 in Europe/Berlin
+const deps = { now: fixedNow, osUser: () => 'dwolbeck' };
+const inserted = (f: ReturnType<typeof fakeJoplin>) => f.calls.filter(c => c.name === 'execute').map(c => c.args);
 
-describe('setupPlugin', () => {
-	test('registers a command with a localized label and an icon', async () => {
+describe('setupPlugin: commands, button, menus', () => {
+	test('registers the insert command with a localized label and an icon', async () => {
 		const f = fakeJoplin({ locale: 'de_DE' });
-		await setupPlugin(f.api as any, fixedNow);
+		await setupPlugin(f.api as any, deps);
 		expect(COMMAND_NAME).toBe('insertTimestamp');
 		expect(f.commands[COMMAND_NAME].label).toBe('Zeitstempel einfügen');
 		expect(f.commands[COMMAND_NAME].iconName).toMatch(/\S/);
@@ -44,60 +86,212 @@ describe('setupPlugin', () => {
 
 	test('adds a button to the editor toolbar', async () => {
 		const f = fakeJoplin();
-		await setupPlugin(f.api as any, fixedNow);
+		await setupPlugin(f.api as any, deps);
 		const call = f.calls.find(c => c.name === 'toolbarButtons.create');
 		expect(call?.args.slice(1)).toEqual([COMMAND_NAME, ToolbarButtonLocation.EditorToolbar]);
 	});
 
 	test('adds an Edit menu item with the shortcut Ctrl+Alt+D', async () => {
 		const f = fakeJoplin();
-		await setupPlugin(f.api as any, fixedNow);
+		await setupPlugin(f.api as any, deps);
 		expect(ACCELERATOR).toBe('Ctrl+Alt+D');
-		const call = f.calls.find(c => c.name === 'menuItems.create');
+		const call = f.calls.find(c => c.name === 'menuItems.create' && c.args[1] === COMMAND_NAME);
 		expect(call?.args.slice(1)).toEqual([COMMAND_NAME, MenuItemLocation.Edit, { accelerator: ACCELERATOR }]);
 	});
 
-	test('registers a public string setting for the format, default YYYY-MM-DD-HH-mm-ss', async () => {
+	test('adds "edit template" and "reset template" to the Tools menu', async () => {
+		const f = fakeJoplin();
+		await setupPlugin(f.api as any, deps);
+		const tools = f.calls.filter(c => c.name === 'menuItems.create' && c.args[2] === MenuItemLocation.Tools).map(c => c.args[1]);
+		expect(tools).toEqual([EDIT_COMMAND, RESET_COMMAND]);
+	});
+
+	test('if menus are unsupported (e.g. mobile), commands and toolbar button still work', async () => {
+		const f = fakeJoplin({ menuThrows: true });
+		await expect(setupPlugin(f.api as any, deps)).resolves.toBeUndefined();
+		expect(Object.keys(f.commands).sort()).toEqual([COMMAND_NAME, EDIT_COMMAND, RESET_COMMAND].sort());
+		expect(f.calls.some(c => c.name === 'toolbarButtons.create')).toBe(true);
+	});
+});
+
+describe('setupPlugin: settings', () => {
+	test('a public template setting with the default *** {YYYY-MM-DD HH:mm:ss} ***', async () => {
 		const f = fakeJoplin({ locale: 'en_US' });
-		await setupPlugin(f.api as any, fixedNow);
+		await setupPlugin(f.api as any, deps);
 		expect(f.calls.find(c => c.name === 'registerSection')?.args[0]).toBe(SECTION);
 		const settings = f.calls.find(c => c.name === 'registerSettings')?.args[0];
-		expect(settings[FORMAT_SETTING]).toMatchObject({
-			value: 'YYYY-MM-DD-HH-mm-ss',
-			type: SettingItemType.String,
-			public: true,
-			section: SECTION,
-			label: 'Timestamp format',
+		expect(settings[TEMPLATE_SETTING]).toMatchObject({
+			value: '*** {YYYY-MM-DD HH:mm:ss} ***', type: SettingItemType.String, public: true, section: SECTION,
 		});
+		expect(settings[USER_SETTING]).toMatchObject({ value: '', type: SettingItemType.String, public: true, section: SECTION });
 	});
 
-	test('running the command inserts the timestamp at the cursor via insertText', async () => {
-		const f = fakeJoplin({ format: 'YYYY-MM-DD-HH-mm-ss' });
-		await setupPlugin(f.api as any, fixedNow);
+	test('the format setting of version 1.0 is kept, but hidden', async () => {
+		const f = fakeJoplin();
+		await setupPlugin(f.api as any, deps);
+		const settings = f.calls.find(c => c.name === 'registerSettings')?.args[0];
+		expect(settings[LEGACY_FORMAT_SETTING]).toMatchObject({ public: false });
+	});
+
+	test('a custom 1.0 format becomes the template once: {format}', async () => {
+		const f = fakeJoplin({ values: { [LEGACY_FORMAT_SETTING]: 'YYYYMMDD' } });
+		await setupPlugin(f.api as any, deps);
+		expect(f.values[TEMPLATE_SETTING]).toBe('{YYYYMMDD}');
+		expect(f.values[LEGACY_FORMAT_SETTING]).toBe('');
+	});
+
+	test('the 1.0 default format is not migrated: new users and default users get the new default', async () => {
+		const f = fakeJoplin({ values: { [LEGACY_FORMAT_SETTING]: 'YYYY-MM-DD-HH-mm-ss' } });
+		await setupPlugin(f.api as any, deps);
+		expect(f.values[TEMPLATE_SETTING]).toBe(DEFAULT_TEMPLATE);
+	});
+
+	test('a template the user already changed is never overwritten by the migration', async () => {
+		const f = fakeJoplin({ values: { [LEGACY_FORMAT_SETTING]: 'YYYYMMDD', [TEMPLATE_SETTING]: 'Mine {HH}' } });
+		await setupPlugin(f.api as any, deps);
+		expect(f.values[TEMPLATE_SETTING]).toBe('Mine {HH}');
+	});
+});
+
+describe('insert command', () => {
+	test('inserts the default stamp at the cursor via insertText', async () => {
+		const f = fakeJoplin();
+		await setupPlugin(f.api as any, deps);
 		await f.commands[COMMAND_NAME].execute();
-		const exec = f.calls.filter(c => c.name === 'execute');
-		expect(exec).toEqual([{ name: 'execute', args: ['insertText', '2026-12-11-14-35-07'] }]);
+		expect(inserted(f)).toEqual([['insertText', '*** 2026-12-11 14:35:07 ***']]);
 	});
 
-	test('the command uses the format setting as it is at the time of the click', async () => {
-		const f = fakeJoplin({ format: 'YYYY-MM-DD-HH-mm-ss' });
-		await setupPlugin(f.api as any, fixedNow);
-		f.setFormat('YYYYMMDD');
+	test('uses the template as it is at the time of the click', async () => {
+		const f = fakeJoplin();
+		await setupPlugin(f.api as any, deps);
+		f.values[TEMPLATE_SETTING] = '{YYYYMMDD}';
 		await f.commands[COMMAND_NAME].execute();
-		expect(f.calls.filter(c => c.name === 'execute')[0].args).toEqual(['insertText', '20261211']);
+		expect(inserted(f)).toEqual([['insertText', '20261211']]);
 	});
 
-	test('an empty format setting falls back to the default', async () => {
-		const f = fakeJoplin({ format: '' });
-		await setupPlugin(f.api as any, fixedNow);
+	test('an empty template falls back to the default', async () => {
+		const f = fakeJoplin({ values: { [TEMPLATE_SETTING]: '' } });
+		await setupPlugin(f.api as any, deps);
 		await f.commands[COMMAND_NAME].execute();
-		expect(f.calls.filter(c => c.name === 'execute')[0].args).toEqual(['insertText', '2026-12-11-14-35-07']);
+		expect(inserted(f)).toEqual([['insertText', '*** 2026-12-11 14:35:07 ***']]);
 	});
 
-	test('if menus are unsupported (e.g. mobile), command and toolbar button still work', async () => {
-		const f = fakeJoplin({ menuThrows: true });
-		await expect(setupPlugin(f.api as any, fixedNow)).resolves.toBeUndefined();
-		expect(f.commands[COMMAND_NAME]).toBeDefined();
-		expect(f.calls.some(c => c.name === 'toolbarButtons.create')).toBe(true);
+	test('{user} is the name from the settings, else the login name of the computer', async () => {
+		const f = fakeJoplin({ values: { [TEMPLATE_SETTING]: '{user}' } });
+		await setupPlugin(f.api as any, deps);
+		await f.commands[COMMAND_NAME].execute();
+		f.values[USER_SETTING] = 'Dirk';
+		await f.commands[COMMAND_NAME].execute();
+		expect(inserted(f)).toEqual([['insertText', 'dwolbeck'], ['insertText', 'Dirk']]);
+	});
+
+	test('{user} is empty if there is no name and no login name (e.g. mobile)', async () => {
+		const f = fakeJoplin({ values: { [TEMPLATE_SETTING]: '[{user}]' } });
+		await setupPlugin(f.api as any, { now: fixedNow, osUser: () => { throw new Error('no os module'); } });
+		await f.commands[COMMAND_NAME].execute();
+		expect(inserted(f)).toEqual([['insertText', '[]']]);
+	});
+
+	test('{note} and {notebook} are the title of the current note and its notebook', async () => {
+		const f = fakeJoplin({ values: { [TEMPLATE_SETTING]: '{notebook}/{note}' } });
+		await setupPlugin(f.api as any, deps);
+		await f.commands[COMMAND_NAME].execute();
+		expect(inserted(f)).toEqual([['insertText', 'Work/Meeting']]);
+	});
+
+	test('without a selected note, {note} and {notebook} are empty', async () => {
+		const f = fakeJoplin({ note: null, values: { [TEMPLATE_SETTING]: '[{notebook}/{note}]' } });
+		await setupPlugin(f.api as any, deps);
+		await f.commands[COMMAND_NAME].execute();
+		expect(inserted(f)).toEqual([['insertText', '[/]']]);
+	});
+
+	test('month names follow the Joplin language', async () => {
+		const f = fakeJoplin({ locale: 'de_DE', values: { [TEMPLATE_SETTING]: '{MMMM}' } });
+		await setupPlugin(f.api as any, deps);
+		await f.commands[COMMAND_NAME].execute();
+		expect(inserted(f)).toEqual([['insertText', 'Dezember']]);
+	});
+});
+
+describe('reset command', () => {
+	test('sets the template back to the default and confirms it', async () => {
+		const f = fakeJoplin({ values: { [TEMPLATE_SETTING]: 'Mine {HH}' } });
+		await setupPlugin(f.api as any, deps);
+		await f.commands[RESET_COMMAND].execute();
+		expect(f.values[TEMPLATE_SETTING]).toBe(DEFAULT_TEMPLATE);
+		expect(f.calls.some(c => c.name === 'dialogs.showToast')).toBe(true);
+	});
+});
+
+describe('edit dialog', () => {
+	const form = (template: string) => ({ stamp: { template } });
+
+	test('OK saves the entered template', async () => {
+		const f = fakeJoplin({ dialogResults: [{ id: 'ok', formData: form('Neu {HH:mm}') }] });
+		await setupPlugin(f.api as any, deps);
+		await f.commands[EDIT_COMMAND].execute();
+		expect(f.values[TEMPLATE_SETTING]).toBe('Neu {HH:mm}');
+	});
+
+	test('Cancel saves nothing', async () => {
+		const f = fakeJoplin({ dialogResults: [{ id: 'cancel', formData: form('Neu') }] });
+		await setupPlugin(f.api as any, deps);
+		await f.commands[EDIT_COMMAND].execute();
+		expect(f.values[TEMPLATE_SETTING]).toBe(DEFAULT_TEMPLATE);
+	});
+
+	test('Reset shows the default in the dialog again; saved only with OK', async () => {
+		const f = fakeJoplin({
+			values: { [TEMPLATE_SETTING]: 'Mine' },
+			dialogResults: [{ id: 'reset', formData: form('Mine') }, { id: 'ok', formData: form(DEFAULT_TEMPLATE) }],
+		});
+		await setupPlugin(f.api as any, deps);
+		await f.commands[EDIT_COMMAND].execute();
+		expect(f.html[0]).toContain('value="Mine"');
+		expect(f.html[1]).toContain('value="*** {YYYY-MM-DD HH:mm:ss} ***"');
+		expect(f.values[TEMPLATE_SETTING]).toBe(DEFAULT_TEMPLATE);
+	});
+
+	test('the dialog has a fixed size and scrolls inside, so the buttons stay reachable', async () => {
+		const f = fakeJoplin();
+		await setupPlugin(f.api as any, deps);
+		expect(f.calls.find(c => c.name === 'dialogs.setFitToContent')?.args).toEqual([false]);
+	});
+
+	test('the dialog loads its preview script', async () => {
+		const f = fakeJoplin({ dialogResults: [{ id: 'cancel' }] });
+		await setupPlugin(f.api as any, deps);
+		await f.commands[EDIT_COMMAND].execute();
+		const scripts = f.calls.filter(c => c.name === 'dialogs.addScript').map(c => c.args[1]);
+		expect(scripts).toContain('./webview/dialog.js');
+		expect(scripts).toContain('./webview/dialog.css');
+	});
+
+	test('the preview answers with the stamp the template would insert now', async () => {
+		const f = fakeJoplin();
+		await setupPlugin(f.api as any, deps);
+		expect(await f.send({ type: 'preview', template: '{user}: {HH:mm}{br}x' })).toBe('dwolbeck: 14:35\nx');
+	});
+});
+
+describe('dialogHtml', () => {
+	const t = messagesFor('en');
+
+	test('escapes the template so it cannot break out of the input field', () => {
+		const html = dialogHtml('"><script>alert(1)</script> & {HH}', 'preview', t);
+		expect(html).not.toContain('<script>alert');
+		expect(html).toContain('value="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt; &amp; {HH}"');
+	});
+
+	test('escapes the preview text', () => {
+		expect(dialogHtml('x', '<b>', t)).toContain('&lt;b&gt;');
+	});
+
+	test('lists every placeholder in the help', () => {
+		const html = dialogHtml('x', 'y', t);
+		for (const p of ['{user}', '{note}', '{notebook}', '{iso}', '{unix}', '{br}', '{b}', '{i}', 'YYYY', 'MMMM', 'dddd', 'WW', 'Z']) {
+			expect(html).toContain(p);
+		}
 	});
 });

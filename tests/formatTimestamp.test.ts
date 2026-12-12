@@ -77,3 +77,42 @@ describe('formatTimestamp with custom formats', () => {
 		expect(formatTimestamp(t, '   ')).toBe('2026-01-02-03-04-05');
 	});
 });
+
+describe('formatTimestamp: additional tokens (moment.js convention)', () => {
+	const t = utc('2026-01-02T02:04:05Z'); // Friday 2026-01-02 03:04:05 CET
+	const pm = utc('2026-12-11T22:35:07Z'); // Friday 2026-12-11 23:35:07 CET
+
+	test('unpadded month, day, hour, minute, second', () => {
+		expect(formatTimestamp(t, 'D.M.YYYY H:m:s')).toBe('2.1.2026 3:4:5');
+	});
+
+	test('12-hour clock with AM/PM', () => {
+		expect(formatTimestamp(t, 'h:mm A')).toBe('3:04 AM');
+		expect(formatTimestamp(pm, 'hh:mm a')).toBe('11:35 pm');
+		expect(formatTimestamp(utc('2026-06-14T22:00:00Z'), 'h A')).toBe('12 AM'); // midnight
+		expect(formatTimestamp(utc('2026-06-14T10:00:00Z'), 'h A')).toBe('12 PM'); // noon
+	});
+
+	test('month and weekday names follow the locale', () => {
+		expect(formatTimestamp(pm, 'dddd, D. MMMM YYYY', 'de')).toBe('Freitag, 11. Dezember 2026');
+		expect(formatTimestamp(pm, 'dddd, MMMM D, YYYY', 'en')).toBe('Friday, December 11, 2026');
+		expect(formatTimestamp(pm, 'ddd MMM', 'en')).toBe('Fri Dec');
+	});
+
+	test('ISO week number (week 1 contains the first Thursday)', () => {
+		expect(formatTimestamp(t, 'W WW')).toBe('1 01'); // Fri 2026-01-02
+		expect(formatTimestamp(utc('2027-01-01T11:00:00Z'), 'WW')).toBe('53'); // Fri 2027-01-01 belongs to 2026-W53
+		expect(formatTimestamp(utc('2026-12-28T11:00:00Z'), 'WW')).toBe('53');
+		expect(formatTimestamp(utc('2025-12-29T11:00:00Z'), 'WW')).toBe('01'); // Mon 2025-12-29 is 2026-W01
+	});
+
+	test('quarter', () => {
+		expect(formatTimestamp(t, '[Q]Q')).toBe('Q1');
+		expect(formatTimestamp(pm, '[Q]Q')).toBe('Q4');
+	});
+
+	test('UTC offset of the local time zone, winter and summer', () => {
+		expect(formatTimestamp(t, 'Z')).toBe('+01:00');
+		expect(formatTimestamp(utc('2026-07-01T10:00:00Z'), 'ZZ')).toBe('+0200');
+	});
+});

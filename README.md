@@ -2,20 +2,20 @@
 
 **English** · [Deutsch](README.de.md)
 
-Inserts a compact timestamp such as `2026-12-11-14-35-07` at the cursor position.
-Joplin's built-in "Insert date and time" (`Ctrl+Shift+T`) uses the date and time format
-from the settings, which contain spaces and colons. This plugin produces a string without
-them, so it works well in file names, note titles, log entries and IDs.
+Inserts a configurable stamp at the cursor position, by default `*** 2026-12-11 14:35:07 ***`.
+The stamp is a line of your own text with placeholders: any date/time format, your name, the note
+title, the notebook, a line break, bold and italic.
 
 ## Features
 
 - **Toolbar button** (clock icon) in the editor toolbar of the Markdown and the Rich Text editor
 - **Keyboard shortcut** `Ctrl+Alt+D` (Joplin's `Ctrl+Alt+T` is already used for "Set tags")
 - **Menu item** *Edit → Insert timestamp*, with the shortcut shown next to it
-- **Configurable format** under *Tools → Options → Insert Timestamp*
+- **Template editor** *Tools → Edit timestamp template…*: live preview, examples, full help,
+  **Reset to default**
+- **Reset** at any time: *Tools → Reset timestamp template* (or the button in the template editor)
+- Template and name also under *Tools → Options → Insert Timestamp*
 - English and German texts, following Joplin's language setting
-
-The time is your local time, 24-hour clock, with leading zeros.
 
 ## Installation
 
@@ -27,42 +27,72 @@ Manual: download the `.jpl` file from the
 
 ## Usage
 
-Place the cursor where the timestamp should go, then click the clock button, press `Ctrl+Alt+D`
+Place the cursor where the stamp should go, then click the clock button, press `Ctrl+Alt+D`
 or choose *Edit → Insert timestamp*. You can change the shortcut under
 *Tools → Options → Keyboard Shortcuts*.
 
-### Format
+### Template
 
-Default: `YYYY-MM-DD-HH-mm-ss` → `2026-12-11-14-35-07`
+Default: `*** {YYYY-MM-DD HH:mm:ss} ***` → `*** 2026-12-11 14:35:07 ***`
 
-| Token | Meaning | Example |
-|---|---|---|
-| `YYYY` | year | `2026` |
-| `YY` | year, two digits | `26` |
-| `MM` | month | `01`–`12` |
-| `DD` | day | `01`–`31` |
-| `HH` | hour, 24 h | `00`–`23` |
-| `mm` | minute (lower case) | `00`–`59` |
-| `ss` | second | `00`–`59` |
-| `[text]` | inserted literally | `[at]` → `at` |
+Text outside `{braces}` is inserted exactly as typed. Inside braces you write either a named placeholder
+or a date/time format.
 
-Other characters are kept as they are. An empty format means the default.
-The tokens follow the convention that Joplin uses for its own date settings: **upper-case `MM` is the month, lower-case `mm` the minute.**
-Examples: `YYYYMMDD_HHmmss` → `20261211_143507`, `[Log] YYYY-MM-DD HH:mm` → `Log 2026-12-11 14:35`.
+| Placeholder | Result |
+|---|---|
+| `{YYYY-MM-DD HH:mm:ss}` | date/time in any format, built from the tokens below |
+| `{user}` | your name: setting *Name for {user}*, otherwise the login name of the computer (desktop only) |
+| `{note}` | title of the current note |
+| `{notebook}` | notebook of the current note |
+| `{iso}` | ISO 8601 with offset, e.g. `2026-12-11T14:35:07+01:00` |
+| `{unix}` | seconds since 1970 (Unix time) |
+| `{br}` | line break |
+| `{b}…{/b}` | bold (Markdown `**`) |
+| `{i}…{/i}` | italic (Markdown `*`) |
+| `{{` `}}` | a literal `{` or `}` |
 
-During the switch from summer to winter time the same local time occurs twice. The timestamp then shows the
-same wall-clock time twice, because it carries no time zone.
+| Token | Meaning | Token | Meaning |
+|---|---|---|---|
+| `YYYY` / `YY` | year `2026` / `26` | `HH` / `H` | hour `00`–`23` / `0`–`23` |
+| `MMMM` / `MMM` | month name `December` / `Dec` | `hh` / `h` | hour `01`–`12` / `1`–`12` |
+| `MM` / `M` | month `01`–`12` / `1`–`12` | `A` / `a` | `AM`/`PM` / `am`/`pm` |
+| `DD` / `D` | day `01`–`31` / `1`–`31` | `mm` / `m` | minute `00`–`59` / `0`–`59` |
+| `dddd` / `ddd` | weekday `Friday` / `Fri` | `ss` / `s` | second `00`–`59` / `0`–`59` |
+| `WW` / `W` | ISO week `01`–`53` / `1`–`53` | `Q` | quarter `1`–`4` |
+| `Z` / `ZZ` | UTC offset `+01:00` / `+0100` | `[text]` | text kept as is |
+
+**Upper-case `MM` is the month, lower-case `mm` the minute** (the convention Joplin uses for its own date
+settings). Month and weekday names follow Joplin's language. An unknown `{placeholder}` stays visible, so a
+typo shows up in the preview. An empty template means the default.
+
+Examples:
+
+| Template | Result |
+|---|---|
+| `{b}{dddd, MMMM D, YYYY}{/b} – {user}` | **Friday, December 11, 2026** – alex |
+| `## {YYYY-MM-DD}{br}` | a heading with the date, cursor on the next line |
+| `[{HH:mm}] ` | `[14:35] ` |
+| `Week {WW}/{YYYY}` | `Week 50/2026` |
+| `{YYYYMMDD_HHmmss}` | `20261211_143507` (the compact format of version 1.0) |
+
+Updating from 1.0: a format you had changed is taken over as `{your format}`; the 1.0 default becomes the new default.
+
+During the switch from summer to winter time the same local time occurs twice. The stamp then shows the
+same wall-clock time twice, unless you add `Z`.
 
 ## Mobile app (Android / iOS)
 
 - **Android: works.** Tested with Joplin 3.7.12 on Android 14 (emulator): the clock button appears at the
   end of the editor toolbar (scroll the toolbar sideways) and inserts the timestamp at the cursor in the
-  device's local time; the format setting is available under *Configuration → Insert Timestamp*.
+  device's local time; the settings are available under *Configuration → Insert Timestamp*.
   Plugin support is off by default on Android: *Configuration → Plugins → Enable plugin support*. Then install
   the plugin from the plugin list or with *Advanced settings → Install from file* (`.jpl`).
 - **iOS: not available for now.** The iOS app only offers plugins that the Joplin team has marked as
   *recommended*, and it cannot install plugins from a file.
-- Menus and keyboard shortcuts do not exist in the mobile app; use the toolbar button.
+- Menus and keyboard shortcuts do not exist in the mobile app; use the toolbar button. The template editor is
+  therefore not reachable on mobile; change the template under *Configuration → Insert Timestamp* (empty field =
+  default). `{user}` stays empty on mobile unless *Name for {user}* is set. The Android test above covered
+  version 1.0; version 1.1 has not been tested on Android yet.
 - If you have customised the mobile editor toolbar, a new plugin button is not added automatically; add it
   in the toolbar settings.
 

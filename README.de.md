@@ -2,27 +2,27 @@
 
 [English](README.md) · **Deutsch**
 
-Fügt an der Cursorposition einen kompakten Zeitstempel wie `2026-12-11-14-35-07` ein.
-Joplins eingebautes „Datum und Uhrzeit einfügen“ (`Strg+Umschalt+T`) nutzt das Datums- und Zeitformat
-aus den Einstellungen, also mit Leerzeichen und Doppelpunkten. Dieses Plugin erzeugt eine Zeichenkette
-ohne beides, passend für Dateinamen, Notiztitel, Protokolleinträge und IDs.
+Fügt an der Cursorposition einen einstellbaren Stempel ein, standardmäßig `*** 2026-12-11 14:35:07 ***`.
+Der Stempel ist eine Zeile mit eigenem Text und Platzhaltern: beliebiges Datums- und Zeitformat, dein Name,
+der Notiztitel, das Notizbuch, Zeilenumbruch, fett und kursiv.
 
 ## Funktionen
 
 - **Toolbar-Button** (Uhr-Symbol) in der Editor-Toolbar des Markdown- und des Rich-Text-Editors
-- **Tastenkürzel** `Strg+Alt+D` (Joplins `Strg+Alt+T` ist schon mit „Schlagwörter setzen“ belegt)
-- **Menüeintrag** *Bearbeiten → Zeitstempel einfügen*, das Kürzel steht daneben
-- **Einstellbares Format** unter *Werkzeuge → Optionen → Zeitstempel einfügen*
-- Texte auf Englisch und Deutsch, je nach Joplins Spracheinstellung
-
-Verwendet wird die lokale Zeit, 24-Stunden-Format, mit führenden Nullen.
+- **Tastenkürzel** `Strg+Alt+D` (Joplins `Strg+Alt+T` ist schon mit „Schlagwörter“ belegt)
+- **Menüeintrag** *Bearbeiten → Zeitstempel einfügen*, mit dem Kürzel daneben
+- **Vorlagen-Editor** *Werkzeuge → Zeitstempel-Vorlage bearbeiten…*: Live-Vorschau, Beispiele, vollständige
+  Hilfe, **Standard wiederherstellen**
+- **Zurücksetzen** jederzeit: *Werkzeuge → Zeitstempel-Vorlage zurücksetzen* (oder der Knopf im Vorlagen-Editor)
+- Vorlage und Name auch unter *Werkzeuge → Optionen → Zeitstempel einfügen*
+- Texte auf Deutsch und Englisch, passend zur Spracheinstellung von Joplin
 
 ## Installation
 
 In Joplin: *Werkzeuge → Optionen → Plugins*, nach **Insert Timestamp** suchen, installieren, Joplin neu starten.
 
 Von Hand: die `.jpl`-Datei aus den
-[Releases](https://github.com/notDIRK/joplin-plugin-insert-timestamp/releases) laden und
+[Releases](https://github.com/notDIRK/joplin-plugin-insert-timestamp/releases) herunterladen und
 *Werkzeuge → Optionen → Plugins → ⚙ → Aus Datei installieren* wählen.
 
 ## Benutzung
@@ -31,39 +31,70 @@ Cursor an die gewünschte Stelle setzen, dann den Uhr-Button klicken, `Strg+Alt+
 *Bearbeiten → Zeitstempel einfügen* wählen. Das Kürzel lässt sich unter
 *Werkzeuge → Optionen → Tastenkürzel* ändern.
 
-### Format
+### Vorlage
 
-Standard: `YYYY-MM-DD-HH-mm-ss` → `2026-12-11-14-35-07`
+Standard: `*** {YYYY-MM-DD HH:mm:ss} ***` → `*** 2026-12-11 14:35:07 ***`
 
-| Platzhalter | Bedeutung | Beispiel |
-|---|---|---|
-| `YYYY` | Jahr | `2026` |
-| `YY` | Jahr, zweistellig | `26` |
-| `MM` | Monat | `01`–`12` |
-| `DD` | Tag | `01`–`31` |
-| `HH` | Stunde, 24 h | `00`–`23` |
-| `mm` | Minute (klein geschrieben) | `00`–`59` |
-| `ss` | Sekunde | `00`–`59` |
-| `[Text]` | wird unverändert eingefügt | `[um]` → `um` |
+Text außerhalb von `{Klammern}` wird genau so eingefügt. In Klammern steht entweder ein benannter Platzhalter
+oder ein Datums- und Zeitformat.
 
-Alle anderen Zeichen bleiben stehen. Ein leeres Format bedeutet Standard.
-Die Platzhalter folgen der Konvention, die Joplin für seine eigenen Datumseinstellungen nutzt: **großes `MM` ist der Monat, kleines `mm` die Minute.**
-Beispiele: `YYYYMMDD_HHmmss` → `20261211_143507`, `[Log] YYYY-MM-DD HH:mm` → `Log 2026-12-11 14:35`.
+| Platzhalter | Ergebnis |
+|---|---|
+| `{YYYY-MM-DD HH:mm:ss}` | Datum/Uhrzeit in beliebigem Format aus den Bausteinen unten |
+| `{user}` | dein Name: Einstellung *Name für {user}*, sonst der Anmeldename des Computers (nur Desktop) |
+| `{note}` | Titel der aktuellen Notiz |
+| `{notebook}` | Notizbuch der aktuellen Notiz |
+| `{iso}` | ISO 8601 mit Zeitzone, z. B. `2026-12-11T14:35:07+01:00` |
+| `{unix}` | Sekunden seit 1970 (Unix-Zeit) |
+| `{br}` | Zeilenumbruch |
+| `{b}…{/b}` | fett (Markdown `**`) |
+| `{i}…{/i}` | kursiv (Markdown `*`) |
+| `{{` `}}` | eine echte `{` oder `}` |
 
-Bei der Umstellung von Sommer- auf Winterzeit gibt es dieselbe lokale Uhrzeit zweimal. Der Zeitstempel zeigt dann
-zweimal dieselbe Uhrzeit, weil er keine Zeitzone enthält.
+| Baustein | Bedeutung | Baustein | Bedeutung |
+|---|---|---|---|
+| `YYYY` / `YY` | Jahr `2026` / `26` | `HH` / `H` | Stunde `00`–`23` / `0`–`23` |
+| `MMMM` / `MMM` | Monatsname `Dezember` / `Dez.` | `hh` / `h` | Stunde `01`–`12` / `1`–`12` |
+| `MM` / `M` | Monat `01`–`12` / `1`–`12` | `A` / `a` | `AM`/`PM` / `am`/`pm` |
+| `DD` / `D` | Tag `01`–`31` / `1`–`31` | `mm` / `m` | Minute `00`–`59` / `0`–`59` |
+| `dddd` / `ddd` | Wochentag `Freitag` / `Fr.` | `ss` / `s` | Sekunde `00`–`59` / `0`–`59` |
+| `WW` / `W` | Kalenderwoche `01`–`53` / `1`–`53` | `Q` | Quartal `1`–`4` |
+| `Z` / `ZZ` | Abstand zu UTC `+01:00` / `+0100` | `[Text]` | Text unverändert |
+
+**Großes `MM` ist der Monat, kleines `mm` die Minute** (wie in Joplins eigenen Datumseinstellungen).
+Monats- und Wochentagsnamen folgen Joplins Sprache. Ein unbekannter `{Platzhalter}` bleibt sichtbar, so fällt
+ein Tippfehler in der Vorschau auf. Eine leere Vorlage bedeutet den Standard.
+
+Beispiele:
+
+| Vorlage | Ergebnis |
+|---|---|
+| `{b}{dddd, D. MMMM YYYY}{/b} – {user}` | **Freitag, 11. Dezember 2026** – alex |
+| `## {YYYY-MM-DD}{br}` | Überschrift mit Datum, Cursor in der nächsten Zeile |
+| `[{HH:mm}] ` | `[14:35] ` |
+| `KW {WW}/{YYYY}` | `KW 50/2026` |
+| `{YYYYMMDD_HHmmss}` | `20261211_143507` (das kompakte Format von Version 1.0) |
+
+Update von 1.0: Ein geändertes Format wird als `{dein Format}` übernommen; wer den Standard von 1.0 hatte,
+bekommt den neuen Standard.
+
+Beim Wechsel von Sommer- auf Winterzeit gibt es dieselbe Uhrzeit zweimal. Der Stempel zeigt dann zweimal
+dieselbe Uhrzeit, außer du nimmst `Z` mit auf.
 
 ## Handy-App (Android / iOS)
 
 - **Android: funktioniert.** Getestet mit Joplin 3.7.12 unter Android 14 (Emulator): Der Uhr-Button steht
   am Ende der Editor-Toolbar (Toolbar seitlich wischen) und fügt den Zeitstempel an der Cursorposition in
-  der lokalen Zeit des Geräts ein. Die Format-Einstellung steht unter *Konfiguration → Insert Timestamp*.
+  der lokalen Zeit des Geräts ein. Die Einstellungen stehen unter *Konfiguration → Zeitstempel einfügen*.
   Die Plugin-Unterstützung ist unter Android standardmäßig aus: *Konfiguration → Plugins → Plugin-Unterstützung
   aktivieren*. Danach das Plugin aus der Plugin-Liste oder über *Erweiterte Einstellungen → Aus Datei
   installieren* (`.jpl`) installieren.
 - **iOS: vorerst nicht verfügbar.** Die iOS-App bietet nur Plugins an, die das Joplin-Team als *empfohlen*
   markiert hat, und kann keine Plugins aus Dateien installieren.
-- Menüs und Tastenkürzel gibt es in der Handy-App nicht; dort gilt der Toolbar-Button.
+- Menüs und Tastenkürzel gibt es in der Handy-App nicht; dort gilt der Toolbar-Button. Den Vorlagen-Editor
+  erreicht man auf dem Handy deshalb nicht; die Vorlage lässt sich unter *Konfiguration → Zeitstempel einfügen*
+  ändern (leeres Feld = Standard). `{user}` bleibt auf dem Handy leer, außer *Name für {user}* ist gesetzt.
+  Der Android-Test oben betraf Version 1.0; Version 1.1 ist auf Android noch nicht getestet.
 - Wer die Toolbar des mobilen Editors angepasst hat, bekommt einen neuen Plugin-Button nicht automatisch
   angezeigt; er lässt sich in den Toolbar-Einstellungen hinzufügen.
 

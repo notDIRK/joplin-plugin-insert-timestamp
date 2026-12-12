@@ -1,51 +1,212 @@
 import type Joplin from 'api/Joplin';
 import { MenuItemLocation, SettingItemType, ToolbarButtonLocation } from 'api/types';
-import { DEFAULT_FORMAT, formatTimestamp } from './formatTimestamp';
-import { messagesFor } from './messages';
+import { DEFAULT_FORMAT } from './formatTimestamp';
+import { DEFAULT_TEMPLATE, renderStamp, StampContext } from './stamp';
+import { languageOf, Messages, messagesFor } from './messages';
 
 export const COMMAND_NAME = 'insertTimestamp';
+export const EDIT_COMMAND = 'insertTimestampEditTemplate';
+export const RESET_COMMAND = 'insertTimestampResetTemplate';
 // Not taken by Joplin's default keymap (Ctrl+Alt+T is "setTags"). Users can
 // change it under Tools > Options > Keyboard Shortcuts.
 export const ACCELERATOR = 'Ctrl+Alt+D';
 export const SECTION = 'insertTimestamp';
-export const FORMAT_SETTING = 'insertTimestamp.format';
+export const TEMPLATE_SETTING = 'insertTimestamp.template';
+export const USER_SETTING = 'insertTimestamp.userName';
+/** Setting of version 1.0 (a bare date format). Kept hidden for the migration. */
+export const LEGACY_FORMAT_SETTING = 'insertTimestamp.format';
+const DIALOG_ID = 'insertTimestampTemplateDialog';
+const FORM = 'stamp';
 
-type PluginApi = Pick<Joplin, 'settings' | 'commands' | 'views'>;
+type PluginApi = Pick<Joplin, 'settings' | 'commands' | 'views' | 'workspace' | 'data'>;
 
-export async function setupPlugin(joplin: PluginApi, now: () => Date = () => new Date()): Promise<void> {
-	const t = messagesFor(await joplin.settings.globalValue('locale'));
+export interface Deps {
+	now?: () => Date;
+	/** Login name of the computer; throws where there is no OS access (mobile). */
+	osUser?: () => string;
+}
+
+function defaultOsUser(): string {
+	// Loaded lazily: the module only exists on desktop.
+	// eslint-disable-next-line @typescript-eslint/no-var-requires
+	return require('os').userInfo().username;
+}
+
+export async function setupPlugin(joplin: PluginApi, deps: Deps = {}): Promise<void> {
+	const now = deps.now ?? (() => new Date());
+	const osUser = deps.osUser ?? defaultOsUser;
+	const locale = await joplin.settings.globalValue('locale');
+	const t = messagesFor(locale);
+	const language = languageOf(locale);
 
 	await joplin.settings.registerSection(SECTION, {
 		label: t.sectionLabel,
 		iconName: 'fas fa-clock',
+		description: t.sectionDescription,
 	});
 	await joplin.settings.registerSettings({
-		[FORMAT_SETTING]: {
-			value: DEFAULT_FORMAT,
+		[TEMPLATE_SETTING]: {
+			value: DEFAULT_TEMPLATE,
 			type: SettingItemType.String,
 			public: true,
 			section: SECTION,
-			label: t.formatLabel,
-			description: t.formatDescription,
+			label: t.templateLabel,
+			description: t.templateDescription,
+		},
+		[USER_SETTING]: {
+			value: '',
+			type: SettingItemType.String,
+			public: true,
+			section: SECTION,
+			label: t.userLabel,
+			description: t.userDescription,
+		},
+		[LEGACY_FORMAT_SETTING]: {
+			value: '',
+			type: SettingItemType.String,
+			public: false,
+			section: SECTION,
+			label: 'Timestamp format (1.0)',
 		},
 	});
+	await migrateLegacyFormat(joplin);
+
+	const loginName = (): string => {
+		try {
+			return osUser() || '';
+		} catch {
+			return '';
+		}
+	};
+
+	const context = async (): Promise<StampContext> => {
+		const user = String((await joplin.settings.value(USER_SETTING)) || '').trim() || loginName();
+		let note = '';
+		let notebook = '';
+		try {
+			const selected = await joplin.workspace.selectedNote();
+			if (selected) {
+				note = selected.title || '';
+				const folder = await joplin.data.get(['folders', selected.parent_id], { fields: ['title'] });
+				notebook = folder?.title || '';
+			}
+		} catch {
+			// No note or no notebook: the placeholders stay empty.
+		}
+		return { date: now(), locale: language, user, note, notebook };
+	};
+
+	const preview = async (template: string) => renderStamp(template, await context());
 
 	await joplin.commands.register({
 		name: COMMAND_NAME,
 		label: t.commandLabel,
 		iconName: 'fas fa-clock',
 		execute: async () => {
-			const format = await joplin.settings.value(FORMAT_SETTING);
-			await joplin.commands.execute('insertText', formatTimestamp(now(), format));
+			const template = await joplin.settings.value(TEMPLATE_SETTING);
+			await joplin.commands.execute('insertText', await preview(template));
+		},
+	});
+
+	await joplin.commands.register({
+		name: RESET_COMMAND,
+		label: t.resetLabel,
+		execute: async () => {
+			await joplin.settings.setValue(TEMPLATE_SETTING, DEFAULT_TEMPLATE);
+			await joplin.views.dialogs.showToast({ message: t.resetDone, duration: 4000 });
+		},
+	});
+
+	const dialog = await joplin.views.dialogs.create(DIALOG_ID);
+	// Fixed size with inner scrolling: fitting to the long help text makes the
+	// dialog narrow or taller than the window, hiding the buttons.
+	await joplin.views.dialogs.setFitToContent(dialog, false);
+	await joplin.views.dialogs.setButtons(dialog, [
+		{ id: 'ok', title: t.save },
+		{ id: 'reset', title: t.reset },
+		{ id: 'cancel', title: t.cancel },
+	]);
+	await joplin.views.panels.onMessage(dialog, async (message: any) => {
+		if (message?.type === 'preview') return preview(String(message.template ?? ''));
+		return null;
+	});
+
+	await joplin.commands.register({
+		name: EDIT_COMMAND,
+		label: t.editLabel,
+		iconName: 'fas fa-clock',
+		execute: async () => {
+			let template = String((await joplin.settings.value(TEMPLATE_SETTING)) ?? '');
+			for (;;) {
+				await joplin.views.dialogs.setHtml(dialog, dialogHtml(template, await preview(template), t));
+				await joplin.views.dialogs.addScript(dialog, './webview/dialog.css');
+				await joplin.views.dialogs.addScript(dialog, './webview/dialog.js');
+				const result = await joplin.views.dialogs.open(dialog);
+				if (result.id === 'reset') {
+					template = DEFAULT_TEMPLATE;
+					continue;
+				}
+				if (result.id === 'ok') {
+					await joplin.settings.setValue(TEMPLATE_SETTING, String(result.formData?.[FORM]?.template ?? template));
+				}
+				return;
+			}
 		},
 	});
 
 	await joplin.views.toolbarButtons.create('insertTimestampToolbarButton', COMMAND_NAME, ToolbarButtonLocation.EditorToolbar);
 
+	// Menus exist only on desktop; on mobile the commands are reached via the
+	// toolbar button and the plugin settings.
+	await tryMenu(joplin, 'insertTimestampMenuItem', COMMAND_NAME, MenuItemLocation.Edit, { accelerator: ACCELERATOR });
+	await tryMenu(joplin, 'insertTimestampEditMenuItem', EDIT_COMMAND, MenuItemLocation.Tools);
+	await tryMenu(joplin, 'insertTimestampResetMenuItem', RESET_COMMAND, MenuItemLocation.Tools);
+}
+
+async function tryMenu(joplin: PluginApi, id: string, command: string, location: MenuItemLocation, options?: { accelerator: string }) {
 	try {
-		// Menus exist only on desktop; on mobile the command is reached via the toolbar.
-		await joplin.views.menuItems.create('insertTimestampMenuItem', COMMAND_NAME, MenuItemLocation.Edit, { accelerator: ACCELERATOR });
+		if (options) await joplin.views.menuItems.create(id, command, location, options);
+		else await joplin.views.menuItems.create(id, command, location);
 	} catch (error) {
-		console.info('insert-timestamp: menu item not created:', error);
+		console.info(`insert-timestamp: menu item ${id} not created:`, error);
 	}
+}
+
+/** Version 1.0 stored a bare date format; a customized one becomes "{format}". */
+async function migrateLegacyFormat(joplin: PluginApi): Promise<void> {
+	const legacy = String((await joplin.settings.value(LEGACY_FORMAT_SETTING)) || '').trim();
+	if (!legacy || legacy === DEFAULT_FORMAT) return;
+	const current = await joplin.settings.value(TEMPLATE_SETTING);
+	if (!current || current === DEFAULT_TEMPLATE) await joplin.settings.setValue(TEMPLATE_SETTING, `{${legacy}}`);
+	await joplin.settings.setValue(LEGACY_FORMAT_SETTING, '');
+}
+
+const escapeHtml = (s: string) =>
+	s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+const rows = (items: { code: string; text: string }[]) =>
+	items.map(r => `<tr><td><code>${escapeHtml(r.code)}</code></td><td>${escapeHtml(r.text)}</td></tr>`).join('');
+
+/** HTML of the template dialog. Every user-provided string is escaped. */
+export function dialogHtml(template: string, previewText: string, t: Messages): string {
+	const examples = t.examples
+		.map(e => `<button type="button" class="example" data-template="${escapeHtml(e)}"><code>${escapeHtml(e)}</code></button>`)
+		.join(' ');
+	return `
+<div class="its">
+	<h2>${escapeHtml(t.dialogTitle)}</h2>
+	<p>${escapeHtml(t.dialogIntro)}</p>
+	<form name="${FORM}">
+		<input type="text" id="its-template" name="template" value="${escapeHtml(template)}" autocomplete="off" spellcheck="false">
+	</form>
+	<div class="its-label">${escapeHtml(t.previewLabel)}</div>
+	<pre id="its-preview">${escapeHtml(previewText)}</pre>
+	<div class="its-label">${escapeHtml(t.examplesLabel)}</div>
+	<div class="its-examples">${examples}</div>
+	<div class="its-help">
+		<div><h3>${escapeHtml(t.helpPlaceholders)}</h3><table>${rows(t.placeholders)}</table>
+		<h3>${escapeHtml(t.helpRules)}</h3><ul>${t.rules.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul></div>
+		<div><h3>${escapeHtml(t.helpDateTokens)}</h3><table>${rows(t.dateTokens)}</table></div>
+	</div>
+</div>`;
 }

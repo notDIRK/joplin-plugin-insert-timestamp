@@ -1,4 +1,6 @@
-import { messagesFor } from '../src/messages';
+import { messagesFor, languageOf } from '../src/messages';
+import { TOKEN_NAMES } from '../src/formatTimestamp';
+import { NAMED } from '../src/stamp';
 
 describe('messagesFor', () => {
 	test('German locale gives German texts', () => {
@@ -25,12 +27,32 @@ describe('messagesFor', () => {
 		const de = messagesFor('de_DE');
 		expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
 		for (const m of [en, de]) {
-			for (const value of Object.values(m)) expect(value.trim()).not.toBe('');
+			for (const value of Object.values(m)) {
+				const texts = Array.isArray(value) ? value.map(v => (typeof v === 'string' ? v : v.code + v.text)) : [value];
+				for (const text of texts) expect(text.trim()).not.toBe('');
+			}
+		}
+		expect(de.placeholders.length).toBe(en.placeholders.length);
+		expect(de.dateTokens.map(r => r.code).slice(0, -1)).toEqual(en.dateTokens.map(r => r.code).slice(0, -1));
+	});
+
+	test('the template description names the default template', () => {
+		for (const l of ['en_GB', 'de_DE']) expect(messagesFor(l).templateDescription).toContain('*** {YYYY-MM-DD HH:mm:ss} ***');
+	});
+
+	test('the help lists every date token and every named placeholder', () => {
+		for (const l of ['en_GB', 'de_DE']) {
+			const m = messagesFor(l);
+			const tokens = m.dateTokens.map(r => r.code);
+			for (const token of TOKEN_NAMES) expect(tokens).toContain(token);
+			const placeholders = m.placeholders.map(r => r.code).join(' ');
+			for (const name of Object.keys(NAMED)) expect(placeholders).toContain(`{${name}}`);
 		}
 	});
 
-	test('the format setting description mentions the default format', () => {
-		expect(messagesFor('en_GB').formatDescription).toContain('YYYY-MM-DD-HH-mm-ss');
-		expect(messagesFor('de_DE').formatDescription).toContain('YYYY-MM-DD-HH-mm-ss');
+	test('languageOf takes the language part of a locale', () => {
+		expect(languageOf('de_DE')).toBe('de');
+		expect(languageOf('en-US')).toBe('en');
+		expect(languageOf(undefined)).toBe('en');
 	});
 });

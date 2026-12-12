@@ -6,6 +6,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-12
+
+### Added
+- Stamp template: free text with placeholders in `{braces}`: any date/time format, `{user}`, `{note}`,
+  `{notebook}`, `{iso}`, `{unix}`, `{br}` (line break), `{b}…{/b}` (bold), `{i}…{/i}` (italic), `{{ }}`.
+- More date/time tokens: `M D H h hh m s A a MMM MMMM ddd dddd W WW Q Z ZZ`; month and weekday names follow
+  Joplin's language.
+- Template editor (*Tools → Edit timestamp template…*) with live preview, examples, help and
+  *Reset to default*.
+- Command *Tools → Reset timestamp template*.
+- Setting *Name for {user}* (empty = login name of the computer, desktop only).
+
+### Changed
+- Default stamp is now `*** {YYYY-MM-DD HH:mm:ss} ***` (e.g. `*** 2026-12-11 14:35:07 ***`).
+  A format changed in 1.0 is taken over as `{format}`; `{YYYY-MM-DD-HH-mm-ss}` gives the 1.0 output.
+
 ## [1.0.0] - 2026-12-11
 
 ### Added
@@ -16,5 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Setting for the format: tokens `YYYY YY MM DD HH mm ss`, literal text in `[brackets]`.
 - English and German texts, chosen from Joplin's language setting.
 
-[Unreleased]: https://github.com/notDIRK/joplin-plugin-insert-timestamp/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/notDIRK/joplin-plugin-insert-timestamp/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/notDIRK/joplin-plugin-insert-timestamp/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/notDIRK/joplin-plugin-insert-timestamp/releases/tag/v1.0.0
