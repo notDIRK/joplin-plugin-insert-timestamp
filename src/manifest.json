@@ -1,17 +1,44 @@
 {
-	"manifest_version": 1,
-	"id": "io.github.notdirk.insert-timestamp",
-	"app_min_version": "3.7",
-	"version": "1.1.0",
-	"name": "Insert Timestamp",
-	"description": "Inserts a compact timestamp like 2026-12-11-14-35-07 at the cursor. Toolbar button, Ctrl+Alt+D, Edit menu. Format configurable.",
-	"author": "notDIRK",
-	"homepage_url": "https://github.com/notDIRK/joplin-plugin-insert-timestamp",
-	"repository_url": "https://github.com/notDIRK/joplin-plugin-insert-timestamp",
-	"keywords": ["timestamp", "date", "time", "insert"],
-	"categories": ["editor"],
-	"platforms": ["desktop", "mobile"],
-	"screenshots": [],
-	"icons": {},
-	"promo_tile": {}
+  "manifest_version": 1,
+  "id": "io.github.notdirk.insert-timestamp",
+  "app_min_version": "3.7",
+  "version": "1.1.0",
+  "name": "Insert Timestamp",
+  "description": "Inserts a compact timestamp like 2026-12-11-14-35-07 at the cursor. Toolbar button, Ctrl+Alt+D, Edit menu. Format configurable.",
+  "author": "notDIRK",
+  "homepage_url": "https://github.com/notDIRK/joplin-plugin-insert-timestamp",
+  "repository_url": "https://github.com/notDIRK/joplin-plugin-insert-timestamp",
+  "keywords": [
+    "timestamp",
+    "date",
+    "time",
+    "insert"
+  ],
+  "categories": [
+    "editor"
+  ],
+  "platforms": [
+    "desktop",
+    "mobile"
+  ],
+  "screenshots": [
+    {
+      "src": "images/screenshot-editor.png",
+      "label": "Stamps inserted in a note: default stamp, bold date with user name, time, ISO week with notebook and note title"
+    },
+    {
+      "src": "images/screenshot-template-editor.png",
+      "label": "Template editor with live preview, examples and placeholder help"
+    }
+  ],
+  "icons": {
+    "16": "images/icon16.png",
+    "32": "images/icon32.png",
+    "48": "images/icon48.png",
+    "128": "images/icon128.png"
+  },
+  "promo_tile": {
+    "src": "images/promo_tile.png",
+    "label": "Insert Timestamp: your own stamp with any date format, Ctrl+Alt+D"
+  }
 }

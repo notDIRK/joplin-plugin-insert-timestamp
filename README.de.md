@@ -6,6 +6,8 @@ Fügt an der Cursorposition einen einstellbaren Stempel ein, standardmäßig `**
 Der Stempel ist eine Zeile mit eigenem Text und Platzhaltern: beliebiges Datums- und Zeitformat, dein Name,
 der Notiztitel, das Notizbuch, Zeilenumbruch, fett und kursiv.
 
+![Vorlagen-Editor mit Live-Vorschau](images/screenshot-template-editor.png)
+
 ## Funktionen
 
 - **Toolbar-Button** (Uhr-Symbol) in der Editor-Toolbar des Markdown- und des Rich-Text-Editors

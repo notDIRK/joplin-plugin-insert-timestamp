@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   *Reset to default*.
 - Command *Tools → Reset timestamp template*.
 - Setting *Name for {user}* (empty = login name of the computer, desktop only).
+- Icon, screenshots and promo tile for the Joplin plugin directory.
 
 ### Changed
 - Default stamp is now `*** {YYYY-MM-DD HH:mm:ss} ***` (e.g. `*** 2026-12-11 14:35:07 ***`).

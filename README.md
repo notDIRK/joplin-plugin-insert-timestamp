@@ -6,6 +6,8 @@ Inserts a configurable stamp at the cursor position, by default `*** 2026-12-11 
 The stamp is a line of your own text with placeholders: any date/time format, your name, the note
 title, the notebook, a line break, bold and italic.
 
+![Template editor with live preview](images/screenshot-template-editor.png)
+
 ## Features
 
 - **Toolbar button** (clock icon) in the editor toolbar of the Markdown and the Rich Text editor
