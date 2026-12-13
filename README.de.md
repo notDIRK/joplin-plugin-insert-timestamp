@@ -4,7 +4,8 @@
 
 Fügt an der Cursorposition einen einstellbaren Stempel ein, standardmäßig `*** 2026-12-11 14:35:07 ***`.
 Der Stempel ist eine Zeile mit eigenem Text und Platzhaltern: beliebiges Datums- und Zeitformat, dein Name,
-der Notiztitel, das Notizbuch, Zeilenumbruch, fett und kursiv.
+der Notiztitel, ein Link auf die Notiz, das Notizbuch und sein Pfad, Notiz- und Notizbuch-ID, Zeitzone,
+Rechnername, Zeilenumbruch, fett und kursiv.
 
 ![Vorlagen-Editor mit Live-Vorschau](images/screenshot-template-editor.png)
 
@@ -46,6 +47,11 @@ oder ein Datums- und Zeitformat.
 | `{user}` | dein Name: Einstellung *Name für {user}*, sonst der Anmeldename des Computers (nur Desktop) |
 | `{note}` | Titel der aktuellen Notiz |
 | `{notebook}` | Notizbuch der aktuellen Notiz |
+| `{path}` | Notizbuch-Pfad von oben, z. B. `Arbeit / Projekte` |
+| `{notelink}` | Joplin-Link auf die aktuelle Notiz, z. B. `[Besprechung](:/0123…)` |
+| `{noteid}` / `{notebookid}` | ID der aktuellen Notiz / ihres Notizbuchs |
+| `{tz}` | Zeitzone, z. B. `Europe/Berlin` |
+| `{host}` | Rechnername (nur Desktop) |
 | `{iso}` | ISO 8601 mit Zeitzone, z. B. `2026-12-11T14:35:07+01:00` |
 | `{unix}` | Sekunden seit 1970 (Unix-Zeit) |
 | `{br}` | Zeilenumbruch |
@@ -95,7 +101,7 @@ dieselbe Uhrzeit, außer du nimmst `Z` mit auf.
   markiert hat, und kann keine Plugins aus Dateien installieren.
 - Menüs und Tastenkürzel gibt es in der Handy-App nicht; dort gilt der Toolbar-Button. Den Vorlagen-Editor
   erreicht man auf dem Handy deshalb nicht; die Vorlage lässt sich unter *Konfiguration → Zeitstempel einfügen*
-  ändern (leeres Feld = Standard). `{user}` bleibt auf dem Handy leer, außer *Name für {user}* ist gesetzt.
+  ändern (leeres Feld = Standard). `{user}` bleibt auf dem Handy leer, außer *Name für {user}* ist gesetzt; `{host}` bleibt leer.
   Der Android-Test oben betraf Version 1.0; Version 1.1 ist auf Android noch nicht getestet.
 - Wer die Toolbar des mobilen Editors angepasst hat, bekommt einen neuen Plugin-Button nicht automatisch
   angezeigt; er lässt sich in den Toolbar-Einstellungen hinzufügen.

@@ -24,6 +24,8 @@ export interface Deps {
 	now?: () => Date;
 	/** Login name of the computer; throws where there is no OS access (mobile). */
 	osUser?: () => string;
+	/** Computer name; throws where there is no OS access (mobile). */
+	osHost?: () => string;
 }
 
 function defaultOsUser(): string {
@@ -32,9 +34,18 @@ function defaultOsUser(): string {
 	return require('os').userInfo().username;
 }
 
+function defaultOsHost(): string {
+	// eslint-disable-next-line @typescript-eslint/no-var-requires
+	return require('os').hostname();
+}
+
+/** Longest notebook chain we follow; guards against a parent loop in broken data. */
+const MAX_PATH_DEPTH = 32;
+
 export async function setupPlugin(joplin: PluginApi, deps: Deps = {}): Promise<void> {
 	const now = deps.now ?? (() => new Date());
 	const osUser = deps.osUser ?? defaultOsUser;
+	const osHost = deps.osHost ?? defaultOsHost;
 	const locale = await joplin.settings.globalValue('locale');
 	const t = messagesFor(locale);
 	const language = languageOf(locale);
@@ -71,29 +82,60 @@ export async function setupPlugin(joplin: PluginApi, deps: Deps = {}): Promise<v
 	});
 	await migrateLegacyFormat(joplin);
 
-	const loginName = (): string => {
+	const fromOs = (read: () => string): string => {
 		try {
-			return osUser() || '';
+			return read() || '';
 		} catch {
 			return '';
 		}
 	};
 
+	const notebookPath = async (folderId: string): Promise<{ title: string; path: string }> => {
+		const titles: string[] = [];
+		const seen = new Set<string>();
+		let id = folderId;
+		for (let depth = 0; id && depth < MAX_PATH_DEPTH && !seen.has(id); depth++) {
+			seen.add(id);
+			let folder;
+			try {
+				folder = await joplin.data.get(['folders', id], { fields: ['title', 'parent_id'] });
+			} catch {
+				break; // A missing parent ends the path; what we have so far stays.
+			}
+			titles.unshift(folder?.title || '');
+			id = folder?.parent_id || '';
+		}
+		return { title: titles[titles.length - 1] ?? '', path: titles.join(' / ') };
+	};
+
 	const context = async (): Promise<StampContext> => {
-		const user = String((await joplin.settings.value(USER_SETTING)) || '').trim() || loginName();
+		const user = String((await joplin.settings.value(USER_SETTING)) || '').trim() || fromOs(osUser);
 		let note = '';
+		let noteId = '';
+		let notebookId = '';
 		let notebook = '';
+		let path = '';
 		try {
 			const selected = await joplin.workspace.selectedNote();
 			if (selected) {
 				note = selected.title || '';
-				const folder = await joplin.data.get(['folders', selected.parent_id], { fields: ['title'] });
-				notebook = folder?.title || '';
+				noteId = selected.id || '';
+				notebookId = selected.parent_id || '';
+				({ title: notebook, path } = await notebookPath(notebookId));
 			}
 		} catch {
 			// No note or no notebook: the placeholders stay empty.
 		}
-		return { date: now(), locale: language, user, note, notebook };
+		let timeZone = '';
+		try {
+			timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+		} catch {
+			// Older JavaScript engines: leave it empty.
+		}
+		return {
+			date: now(), locale: language, user, note, notebook,
+			noteId, notebookId, path, timeZone, host: fromOs(osHost),
+		};
 	};
 
 	const preview = async (template: string) => renderStamp(template, await context());

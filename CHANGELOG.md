@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Stamp template: free text with placeholders in `{braces}`: any date/time format, `{user}`, `{note}`,
-  `{notebook}`, `{iso}`, `{unix}`, `{br}` (line break), `{b}…{/b}` (bold), `{i}…{/i}` (italic), `{{ }}`.
+  `{notebook}`, `{path}` (notebook path), `{notelink}` (link to the note), `{noteid}`, `{notebookid}`,
+  `{tz}` (time zone), `{host}` (computer name), `{iso}`, `{unix}`, `{br}` (line break), `{b}…{/b}` (bold), `{i}…{/i}` (italic), `{{ }}`.
 - More date/time tokens: `M D H h hh m s A a MMM MMMM ddd dddd W WW Q Z ZZ`; month and weekday names follow
   Joplin's language.
 - Template editor (*Tools → Edit timestamp template…*) with live preview, examples, help and

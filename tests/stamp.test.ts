@@ -7,6 +7,11 @@ const ctx = (over: Partial<StampContext> = {}): StampContext => ({
 	user: 'dirk',
 	note: 'Besprechung',
 	notebook: 'Arbeit',
+	noteId: '0123456789abcdef0123456789abcdef',
+	notebookId: 'fedcba9876543210fedcba9876543210',
+	path: 'Firma / Arbeit',
+	timeZone: 'Europe/Berlin',
+	host: 'laptop',
 	...over,
 });
 
@@ -60,6 +65,23 @@ describe('renderStamp: named placeholders', () => {
 
 	test('missing values become empty text', () => {
 		expect(renderStamp('[{user}|{note}|{notebook}]', ctx({ user: '', note: '', notebook: '' }))).toBe('[||]');
+	});
+
+	test('note id, notebook id, notebook path, time zone and computer name', () => {
+		expect(renderStamp('{noteid}|{notebookid}|{path}|{tz}|{host}', ctx()))
+			.toBe('0123456789abcdef0123456789abcdef|fedcba9876543210fedcba9876543210|Firma / Arbeit|Europe/Berlin|laptop');
+	});
+
+	test('{notelink} is a Joplin link to the current note', () => {
+		expect(renderStamp('{notelink}', ctx())).toBe('[Besprechung](:/0123456789abcdef0123456789abcdef)');
+	});
+
+	test('{notelink} escapes brackets in the title so the link stays intact', () => {
+		expect(renderStamp('{notelink}', ctx({ note: 'a [b] c' }))).toBe('[a \\[b\\] c](:/0123456789abcdef0123456789abcdef)');
+	});
+
+	test('{notelink} is empty without a note', () => {
+		expect(renderStamp('[{notelink}|{noteid}|{notebookid}|{path}]', ctx({ note: '', noteId: '', notebookId: '', path: '' }))).toBe('[|||]');
 	});
 
 	test('ISO 8601 with offset and Unix time', () => {

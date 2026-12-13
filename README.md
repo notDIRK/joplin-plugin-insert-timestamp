@@ -4,7 +4,8 @@
 
 Inserts a configurable stamp at the cursor position, by default `*** 2026-12-11 14:35:07 ***`.
 The stamp is a line of your own text with placeholders: any date/time format, your name, the note
-title, the notebook, a line break, bold and italic.
+title, a link to the note, the notebook and its path, note and notebook ids, time zone, computer name,
+a line break, bold and italic.
 
 ![Template editor with live preview](images/screenshot-template-editor.png)
 
@@ -46,6 +47,11 @@ or a date/time format.
 | `{user}` | your name: setting *Name for {user}*, otherwise the login name of the computer (desktop only) |
 | `{note}` | title of the current note |
 | `{notebook}` | notebook of the current note |
+| `{path}` | notebook path from the top level, e.g. `Work / Projects` |
+| `{notelink}` | Joplin link to the current note, e.g. `[Meeting notes](:/0123…)` |
+| `{noteid}` / `{notebookid}` | id of the current note / of its notebook |
+| `{tz}` | time zone, e.g. `Europe/Berlin` |
+| `{host}` | computer name (desktop only) |
 | `{iso}` | ISO 8601 with offset, e.g. `2026-12-11T14:35:07+01:00` |
 | `{unix}` | seconds since 1970 (Unix time) |
 | `{br}` | line break |
@@ -93,7 +99,7 @@ same wall-clock time twice, unless you add `Z`.
   *recommended*, and it cannot install plugins from a file.
 - Menus and keyboard shortcuts do not exist in the mobile app; use the toolbar button. The template editor is
   therefore not reachable on mobile; change the template under *Configuration → Insert Timestamp* (empty field =
-  default). `{user}` stays empty on mobile unless *Name for {user}* is set. The Android test above covered
+  default). `{user}` stays empty on mobile unless *Name for {user}* is set; `{host}` stays empty. The Android test above covered
   version 1.0; version 1.1 has not been tested on Android yet.
 - If you have customised the mobile editor toolbar, a new plugin button is not added automatically; add it
   in the toolbar settings.

@@ -10,9 +10,11 @@ interface FakeOpts {
 	locale?: string;
 	values?: Record<string, string>;
 	menuThrows?: boolean;
-	note?: { title: string; parent_id: string } | null;
-	folders?: Record<string, string>;
+	note?: { id?: string; title: string; parent_id: string } | null;
+	folders?: Record<string, string | { title: string; parent_id: string }>;
 	dialogResults?: { id: string; formData?: any }[];
+	/** Every notebook has a new parent: a chain without end. */
+	endlessFolders?: boolean;
 }
 
 // Minimal fake of the parts of the Joplin plugin API the plugin uses.
@@ -41,9 +43,10 @@ function fakeJoplin(opts: FakeOpts = {}) {
 		},
 		data: {
 			get: async (path: string[]) => {
-				const title = (opts.folders ?? { f1: 'Work' })[path[1]];
-				if (path[0] !== 'folders' || title === undefined) throw new Error('not found');
-				return { title };
+				if (opts.endlessFolders) return { title: 'x', parent_id: path[1] + '+' };
+				const entry = (opts.folders ?? { f1: 'Work' })[path[1]];
+				if (path[0] !== 'folders' || entry === undefined) throw new Error('not found');
+				return typeof entry === 'string' ? { title: entry, parent_id: '' } : entry;
 			},
 		},
 		views: {
@@ -72,7 +75,7 @@ function fakeJoplin(opts: FakeOpts = {}) {
 }
 
 const fixedNow = () => new Date('2026-12-11T13:35:07Z'); // 14:35:07 in Europe/Berlin
-const deps = { now: fixedNow, osUser: () => 'dwolbeck' };
+const deps = { now: fixedNow, osUser: () => 'dwolbeck', osHost: () => 'laptop' };
 const inserted = (f: ReturnType<typeof fakeJoplin>) => f.calls.filter(c => c.name === 'execute').map(c => c.args);
 
 describe('setupPlugin: commands, button, menus', () => {
@@ -199,11 +202,72 @@ describe('insert command', () => {
 		expect(inserted(f)).toEqual([['insertText', 'Work/Meeting']]);
 	});
 
-	test('without a selected note, {note} and {notebook} are empty', async () => {
-		const f = fakeJoplin({ note: null, values: { [TEMPLATE_SETTING]: '[{notebook}/{note}]' } });
+	test('{noteid}, {notebookid} and {notelink} come from the current note', async () => {
+		const f = fakeJoplin({
+			note: { id: 'n1', title: 'Meeting', parent_id: 'f1' },
+			values: { [TEMPLATE_SETTING]: '{noteid} {notebookid} {notelink}' },
+		});
 		await setupPlugin(f.api as any, deps);
 		await f.commands[COMMAND_NAME].execute();
-		expect(inserted(f)).toEqual([['insertText', '[/]']]);
+		expect(inserted(f)).toEqual([['insertText', 'n1 f1 [Meeting](:/n1)']]);
+	});
+
+	test('{path} is the notebook path from the top level, {notebook} its last part', async () => {
+		const f = fakeJoplin({
+			folders: { f1: { title: 'Projects', parent_id: 'f0' }, f0: { title: 'Work', parent_id: '' } },
+			values: { [TEMPLATE_SETTING]: '{notebook}|{path}' },
+		});
+		await setupPlugin(f.api as any, deps);
+		await f.commands[COMMAND_NAME].execute();
+		expect(inserted(f)).toEqual([['insertText', 'Projects|Work / Projects']]);
+	});
+
+	test('{path} stops at a notebook loop instead of hanging', async () => {
+		const f = fakeJoplin({
+			folders: { f1: { title: 'A', parent_id: 'f2' }, f2: { title: 'B', parent_id: 'f1' } },
+			values: { [TEMPLATE_SETTING]: '{path}' },
+		});
+		await setupPlugin(f.api as any, deps);
+		await f.commands[COMMAND_NAME].execute();
+		expect(inserted(f)).toEqual([['insertText', 'B / A']]);
+	});
+
+	test('{path} follows at most 32 levels, even if every parent is new', async () => {
+		const f = fakeJoplin({ endlessFolders: true, values: { [TEMPLATE_SETTING]: '{path}' } });
+		await setupPlugin(f.api as any, deps);
+		await f.commands[COMMAND_NAME].execute();
+		expect(inserted(f)[0][1].split(' / ')).toHaveLength(32);
+	});
+
+	test('a missing parent notebook ends {path} but keeps {notebook}', async () => {
+		const f = fakeJoplin({
+			folders: { f1: { title: 'Projects', parent_id: 'gone' } },
+			values: { [TEMPLATE_SETTING]: '{notebook}|{path}' },
+		});
+		await setupPlugin(f.api as any, deps);
+		await f.commands[COMMAND_NAME].execute();
+		expect(inserted(f)).toEqual([['insertText', 'Projects|Projects']]);
+	});
+
+	test('{tz} is the time zone and {host} the computer name', async () => {
+		const f = fakeJoplin({ values: { [TEMPLATE_SETTING]: '{tz} {host}' } });
+		await setupPlugin(f.api as any, deps);
+		await f.commands[COMMAND_NAME].execute();
+		expect(inserted(f)).toEqual([['insertText', 'Europe/Berlin laptop']]);
+	});
+
+	test('{host} is empty where the computer name is not available (mobile)', async () => {
+		const f = fakeJoplin({ values: { [TEMPLATE_SETTING]: '[{host}]' } });
+		await setupPlugin(f.api as any, { ...deps, osHost: () => { throw new Error('no os module'); } });
+		await f.commands[COMMAND_NAME].execute();
+		expect(inserted(f)).toEqual([['insertText', '[]']]);
+	});
+
+	test('without a selected note, {note} and {notebook} are empty', async () => {
+		const f = fakeJoplin({ note: null, values: { [TEMPLATE_SETTING]: '[{notebook}/{note}/{noteid}/{notebookid}/{notelink}/{path}]' } });
+		await setupPlugin(f.api as any, deps);
+		await f.commands[COMMAND_NAME].execute();
+		expect(inserted(f)).toEqual([['insertText', '[/////]']]);
 	});
 
 	test('month names follow the Joplin language', async () => {
