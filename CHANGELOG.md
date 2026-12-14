@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-14
+
+### Changed
+- README: banner, the main features on top, and a note that the same stamp is built into
+  [Notebook Multitool](https://joplinapp.org/plugins/plugin/io.github.notdirk.notebook-multitool/).
+  No change to the plugin itself.
+
 ## [1.1.0] - 2026-12-13
 
 ### Added

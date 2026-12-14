@@ -1,6 +1,17 @@
 # Insert Timestamp — Joplin plugin
 
+![Insert Timestamp by notDIRK: your own stamp, any date format, one key: Ctrl+Alt+D](images/banner.png)
+
 **English** · [Deutsch](README.de.md)
+
+- **Your own stamp:** any date/time format plus your name, note, notebook path, a link to the note, bold and line breaks
+- **One key or one click:** `Ctrl+Alt+D`, toolbar button, menu — desktop and Android
+- **Template editor** with live preview and examples
+
+> **Also part of [Notebook Multitool](https://joplinapp.org/plugins/plugin/io.github.notdirk.notebook-multitool/).**
+> The same stamp is built into Notebook Multitool by notDIRK — synced notebook order, favorites, colors,
+> subpages and the notDIRK style. Switch it on under *Tools → Options → Notebook Multitool* and uninstall
+> this plugin first: both use the toolbar button and `Ctrl+Alt+D`. Your template is not taken over.
 
 Inserts a configurable stamp at the cursor position, by default `*** 2026-12-11 14:35:07 ***`.
 The stamp is a line of your own text with placeholders: any date/time format, your name, the note

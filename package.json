@@ -1,6 +1,6 @@
 {
   "name": "joplin-plugin-insert-timestamp",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Insert a configurable stamp at the cursor: date/time in any format, user name, note and notebook title, line breaks, bold. Toolbar button, Ctrl+Alt+D.",
   "scripts": {
     "dist": "webpack --env joplin-plugin-config=buildMain && webpack --env joplin-plugin-config=buildExtraScripts && webpack --env joplin-plugin-config=createArchive",

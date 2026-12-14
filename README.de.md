@@ -1,6 +1,17 @@
 # Insert Timestamp — Joplin-Plugin
 
+![Insert Timestamp von notDIRK: dein eigener Stempel, jedes Datumsformat, eine Taste: Strg+Alt+D](images/banner.png)
+
 [English](README.md) · **Deutsch**
+
+- **Dein eigener Stempel:** jedes Datums-/Zeitformat, dazu dein Name, Notiz, Notizbuch-Pfad, Link auf die Notiz, fett und Zeilenumbruch
+- **Eine Taste oder ein Klick:** `Strg+Alt+D`, Knopf in der Werkzeugleiste, Menü — Desktop und Android
+- **Vorlagen-Editor** mit Live-Vorschau und Beispielen
+
+> **Auch Teil von [Notebook Multitool](https://joplinapp.org/plugins/plugin/io.github.notdirk.notebook-multitool/).**
+> Derselbe Stempel steckt im Notebook Multitool von notDIRK — synchronisierte Notizbuch-Reihenfolge, Favoriten,
+> Farben, Unterseiten und der notDIRK-Stil. Dort unter *Werkzeuge → Optionen → Notebook Multitool* einschalten und dieses
+> Plugin vorher deinstallieren: Beide nutzen den Werkzeugleisten-Knopf und `Strg+Alt+D`. Die eigene Vorlage wird nicht übernommen.
 
 Fügt an der Cursorposition einen einstellbaren Stempel ein, standardmäßig `*** 2026-12-11 14:35:07 ***`.
 Der Stempel ist eine Zeile mit eigenem Text und Platzhaltern: beliebiges Datums- und Zeitformat, dein Name,

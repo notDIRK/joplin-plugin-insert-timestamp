@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#232323"/><stop offset="1" stop-color="#141414"/></linearGradient>
+    <filter id="glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1280" height="320" fill="url(#bg)"/>
+  <g transform="translate(70,60) scale(1.5)">
+    <rect x="4" y="4" width="120" height="120" rx="26" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="2"/>
+    <circle cx="64" cy="60" r="36" fill="none" stroke="#00f2ff" stroke-width="9"/>
+    <path d="M64 38 V60 L80 70" fill="none" stroke="#00f2ff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="30" y="104" width="68" height="9" rx="4.5" fill="#ff00d4"/>
+  </g>
+  <text x="330" y="120" font-family="Montserrat" font-weight="800" font-size="64" fill="#00f2ff">Insert <tspan fill="#ff00d4">Timestamp</tspan></text>
+  <text x="332" y="162" font-family="Montserrat" font-weight="500" font-size="24" fill="#d8d8d8">Your own stamp, any date format, one key: Ctrl+Alt+D</text>
+  <rect x="330" y="196" width="620" height="64" rx="12" fill="#151515" stroke="#00f2ff" stroke-width="3" filter="url(#glow)"/>
+  <text x="640" y="238" text-anchor="middle" font-family="Roboto Mono" font-weight="700" font-size="28" fill="#f0f0f0">*** 2026-12-14 09:30:00 ***</text>
+  <text x="1210" y="292" text-anchor="end" font-family="Montserrat" font-weight="700" font-size="20" fill="#8a8a8a">by <tspan fill="#00f2ff">not</tspan><tspan fill="#ff00d4">DIRK</tspan>  ·  notdirk.de</text>
+</svg>
